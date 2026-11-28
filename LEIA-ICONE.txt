@@ -1,0 +1,5 @@
+SE O ICONE ANTIGO AINDA APARECER:
+1 - Segura o icone antigo e DESINSTALA / REMOVER
+2 - Limpa cache do navegador
+3 - Fecha e abre o link de novo
+4 - Aperta INSTALAR de novo
