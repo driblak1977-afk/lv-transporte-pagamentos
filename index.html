@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LV Transporte - Pagamentos</title><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#16a34a"><link rel="apple-touch-icon" href="icone.png"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+*,*:hover,*:active{transition:none!important;animation:none!important;transform:none!important}
+body{margin:0;font-family:Arial;background:#f3f4f6;color:#111}
+header{background:#16a34a;color:#fff;text-align:center;padding:16px}header b{font-size:22px}
+.top{max-width:900px;margin:12px auto;padding:0 12px}
+.card{background:#fff;border-radius:12px;padding:14px;margin:10px 0;box-shadow:0 1px 4px #0001}
+.cards{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}.card b{font-size:22px}
+.verde{color:#16a34a}.vermelho{color:#dc2626}.amarelo{color:#d97706}
+input,select{width:100%;padding:12px;margin:6px 0;border-radius:8px;border:1px solid #ccc;background:#fff;color:#111;font-size:16px}
+.btn{display:block;width:100%;padding:13px;border-radius:10px;border:none;font-weight:900;font-size:16px;margin:8px 0;cursor:pointer}
+.btn-g{background:#16a34a;color:#fff}.btn-y{background:#facc15}.btn-b{background:#2563eb;color:#fff}.btn-w{background:#fff;border:1px solid #ddd}
+.filtros{display:flex;gap:8px;flex-wrap:wrap}.filtros button{flex:1;padding:11px;border-radius:999px;border:1px solid #ddd;background:#e5e7eb;font-weight:800}
+.filtros button.on{background:#16a34a;color:#fff}
+.item{background:#fff;border-radius:12px;padding:12px;margin:8px 0;border-left:6px solid #d97706}
+.item.pago{border-left-color:#16a34a}.item.atrasado{border-left-color:#dc2626}
+.linha{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.peq{font-size:13px;color:#555}.badge{padding:4px 10px;border-radius:999px;font-weight:900;font-size:13px;color:#fff;background:#d97706}.badge.pago{background:#16a34a}.badge.atrasado{background:#dc2626}
+.acoes{display:flex;gap:8px;margin-top:10px}.acoes button{flex:1;padding:10px;border-radius:8px;border:none;font-weight:800}
+@media(max-width:600px){.cards{grid-template-columns:1fr}}
+</style></head><body>
+<header><b>LV Transporte - Pagamentos</b><br>Quem Pagou • Quem Não Pagou</header>
+<div class="top">
+<button id="btnInstalar" class="btn btn-g" style="background:#111;color:#fff" onclick="instalarApp()">📱 INSTALAR NO CELULAR</button>
+<p id="comoInstalar" class="peq" style="text-align:center;display:none">No iPhone: Compartilhar &gt; Adicionar à Tela de Início.<br>No Android: Menu ⋮ &gt; Instalar app / Adicionar à tela inicial.</p>
+<div class="cards">
+<div class="card">A RECEBER<br><b class="vermelho">R$ <span id="aReceber">0,00</span></b><br><span class="peq" id="qPendente">0 pendentes</span></div>
+<div class="card">JÁ RECEBIDO<br><b class="verde">R$ <span id="recebido">0,00</span></b><br><span class="peq" id="qPago">0 pagos</span></div>
+<div class="card">ATRASADO<br><b class="vermelho">R$ <span id="atrasado">0,00</span></b><br><span class="peq" id="qAtrasado">0 atrasados</span></div>
+</div>
+<div class="card"><h2 style="margin:0">+ Novo Pagamento</h2>
+<input id="cliente" placeholder="Nome do cliente ex: Help Express">
+<input id="viagem" placeholder="Viagem ex: Louveira → Santos">
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><input id="valor" type="number" placeholder="Valor R$ 0"><input id="venc" type="date"></div>
+<input id="zap" placeholder="WhatsApp do cliente ex: 19998932588">
+<select id="status"><option value="PENDENTE">PENDENTE - Não pagou</option><option value="PAGO">PAGO</option><option value="ATRASADO">ATRASADO</option></select>
+<button class="btn btn-g" onclick="add()">SALVAR PAGAMENTO</button>
+<p class="peq">Dica: deixa o vencimento de hoje em branco que já fica como pendente.</p></div>
+<div class="card"><input id="busca" placeholder="Buscar cliente ou viagem..." oninput="render()">
+<div class="filtros" style="margin-top:8px">
+<button class="on" onclick="filtro('TODOS',this)">Todos</button><button onclick="filtro('PENDENTE',this)">Não Pagou</button><button onclick="filtro('PAGO',this)">Pagou</button><button onclick="filtro('ATRASADO',this)">Atrasado</button>
+</div></div>
+<div id="lista"></div>
+<div class="card"><button class="btn btn-b" onclick="resumo()">📋 COPIAR RESUMO P/ WHATSAPP</button><button class="btn btn-y" onclick="limpar()">ZERAR TUDO</button>
+<p class="peq" style="text-align:center">App separado do LV Transporte - Fechamento. Nada mexe no outro app.<br>FALA COM ADRIANO - 19 99893-2588</p></div>
+</div>
+<script>
+let deferredPrompt=null;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault(); deferredPrompt=e; document.getElementById('btnInstalar').innerText='📱 INSTALAR NO CELULAR - CLIQUE AQUI';});
+async function instalarApp(){if(deferredPrompt){deferredPrompt.prompt(); let r=await deferredPrompt.userChoice; deferredPrompt=null; if(r.outcome=='accepted') alert('Instalado! Procura o icone verde na tela inicial.');}else{document.getElementById('comoInstalar').style.display='block'; alert('No Android: Menu > Instalar app. No iPhone: Compartilhar > Adicionar a Tela de Inicio.');}}
+let lista=JSON.parse(localStorage.getItem('lv_pag')||'[]');
+let f='TODOS';
+function fmt(v){return v.toFixed(2).replace('.',',')}
+function salvarLocal(){localStorage.setItem('lv_pag',JSON.stringify(lista))}
+function add(){
+ let c=document.getElementById('cliente').value.trim(), v=Number(document.getElementById('valor').value||0);
+ if(!c||!v) return alert('Preencha cliente e valor');
+ lista.unshift({id:Date.now(),cliente:c,viagem:document.getElementById('viagem').value,venc:document.getElementById('venc').value,valor:v,zap:document.getElementById('zap').value,status:document.getElementById('status').value});
+ salvarLocal(); ['cliente','viagem','valor','zap'].forEach(id=>document.getElementById(id).value=''); render(); alert('Salvo!');
+}
+function mudar(id,status){let it=lista.find(x=>x.id==id); if(it){it.status=status; salvarLocal(); render();}}
+function excluir(id){if(confirm('Excluir esse pagamento?')){lista=lista.filter(x=>x.id!=id); salvarLocal(); render();}}
+function cobrar(it){let msg=`Olá ${it.cliente}! Aqui é LV Transporte. Ficou pendente R$ ${fmt(it.valor)} da viagem ${it.viagem||''} vencimento ${it.venc||'a combinar'}. Pode confirmar o pagamento? Obrigado!`; window.open('https://wa.me/55'+(it.zap||'19998932588')+'?text='+encodeURIComponent(msg))}
+function filtro(n,el){f=n; document.querySelectorAll('.filtros button').forEach(b=>b.classList.remove('on')); el.classList.add('on'); render();}
+function render(){
+ let q=(document.getElementById('busca').value||'').toLowerCase();
+ let filtrada=lista.filter(x=>(f=='TODOS'||x.status==f)&&((x.cliente+x.viagem).toLowerCase().includes(q)));
+ let rec=lista.filter(x=>x.status=='PAGO').reduce((s,x)=>s+x.valor,0);
+ let pend=lista.filter(x=>x.status=='PENDENTE').reduce((s,x)=>s+x.valor,0);
+ let atr=lista.filter(x=>x.status=='ATRASADO').reduce((s,x)=>s+x.valor,0);
+ document.getElementById('aReceber').innerText=fmt(pend+atr);
+ document.getElementById('recebido').innerText=fmt(rec);
+ document.getElementById('atrasado').innerText=fmt(atr);
+ document.getElementById('qPendente').innerText=lista.filter(x=>x.status=='PENDENTE').length+' pendentes';
+ document.getElementById('qPago').innerText=lista.filter(x=>x.status=='PAGO').length+' pagos';
+ document.getElementById('qAtrasado').innerText=lista.filter(x=>x.status=='ATRASADO').length+' atrasados';
+ document.getElementById('lista').innerHTML=filtrada.length?filtrada.map(x=>`<div class="item ${x.status=='PAGO'?'pago':x.status=='ATRASADO'?'atrasado':''}"><div class="linha"><b>${x.cliente}</b><span class="badge ${x.status=='PAGO'?'pago':x.status=='ATRASADO'?'atrasado':''}">${x.status=='PAGO'?'✅ PAGOU':x.status=='ATRASADO'?'🔴 ATRASADO':'🟡 NÃO PAGOU'}</span></div><div class="peq">${x.viagem||'Viagem sem descrição'} • Venc: ${x.venc||'a combinar'}</div><div style="font-size:20px;font-weight:900;margin-top:6px">R$ ${fmt(x.valor)}</div><div class="acoes">${x.status!='PAGO'?`<button style="background:#16a34a;color:#fff" onclick="mudar(${x.id},'PAGO')">MARCAR COMO PAGO</button>`:''}${x.status!='ATRASADO'?`<button style="background:#dc2626;color:#fff" onclick="mudar(${x.id},'ATRASADO')">ATRASADO</button>`:''}<button style="background:#25D366" onclick='cobrar(${JSON.stringify(x).replace(/'/g,"")})'>COBRAR NO WHATS</button><button style="background:#eee" onclick="excluir(${x.id})">EXCLUIR</button></div></div>`).join(''):'<div class="card" style="text-align:center">Nenhum pagamento ainda. Adicione o primeiro lá em cima.</div>';
+}
+function resumo(){let pend=lista.filter(x=>x.status!='PAGO'); let txt=`RESUMO LV TRANSPORTE - PAGAMENTOS\n✅ Recebido: R$ ${fmt(lista.filter(x=>x.status=='PAGO').reduce((s,x)=>s+x.valor,0))}\n🟡 A receber: R$ ${fmt(pend.reduce((s,x)=>s+x.valor,0))}\n\nQUEM NÃO PAGOU:\n`+ (pend.length?pend.map(x=>`- ${x.cliente} - R$ ${fmt(x.valor)} - ${x.viagem||''} - Venc ${x.venc||''}`).join('\n'):'Ninguém pendente!'); navigator.clipboard.writeText(txt).then(()=>alert('Resumo copiado! Cola no WhatsApp.'));}
+function limpar(){if(confirm('Zerar todos os pagamentos?')){lista=[]; salvarLocal(); render();}}
+render();
+</script></body></html>
